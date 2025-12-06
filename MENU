@@ -1,0 +1,353 @@
+--[[ Marcelin_Scripter Arsenal ESP & AIMBOT (menu GUI nativo) ]]
+--[[ Aimbot calibrado para 2560x1080 ultrawide ]]
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+-- ========== CONFIG GLOBAIS ==========
+local ESP_ENABLED     = true
+local ESP_SHOW_NAMES  = true
+local ESP_SHOW_SKELETON = true
+local ESP_SHOW_LINES  = true
+
+local AIMBOT_ENABLED  = false
+local AIMBOT_HOLD_KEY = Enum.KeyCode.E
+local AIMBOT_FOV      = 80
+local AIMBOT_PART     = "Head"
+local SensMulti = 1.7        -- Experimente 1.6 a 2.0
+local X_COMP = 0.74          -- Menor para ultrawide. 0.74 pra 2560x1080 funciona bem.
+local MaxMove = 20           -- Velocidade limite de movimento do mouse (ajustável)
+
+-- ========== GUI MENU ==========
+local gui = Instance.new("ScreenGui", game:GetService("CoreGui"))
+gui.Name = "Marcelin_Scripter_Menu"
+local frame = Instance.new("Frame", gui)
+frame.Position = UDim2.new(0,35,0,180)
+frame.Size = UDim2.new(0,240,0,235)
+frame.BackgroundColor3 = Color3.fromRGB(38,38,64)
+frame.BorderSizePixel = 1
+frame.Name = "MenuMain"
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1,0,0,32)
+title.BackgroundTransparency = 1
+title.Text = "Marcelin_Scripter"
+title.Font = Enum.Font.GothamBold
+title.TextColor3 = Color3.fromRGB(255,212,0)
+title.TextSize = 19
+
+local tabEsp = Instance.new("TextButton", frame)
+tabEsp.Text = "ESP"
+tabEsp.Position = UDim2.new(0,5,0,38)
+tabEsp.Size = UDim2.new(0,110,0,32)
+tabEsp.BackgroundColor3 = Color3.fromRGB(76,73,120)
+tabEsp.Font = Enum.Font.GothamBold
+tabEsp.TextColor3 = Color3.fromRGB(250,222,50)
+tabEsp.TextSize = 16
+tabEsp.Name = "TabESP"
+tabEsp.AutoButtonColor = true
+
+local tabAim = Instance.new("TextButton", frame)
+tabAim.Text = "Aimbot"
+tabAim.Position = UDim2.new(0,125,0,38)
+tabAim.Size = UDim2.new(0,110,0,32)
+tabAim.BackgroundColor3 = Color3.fromRGB(56,53,87)
+tabAim.Font = Enum.Font.GothamBold
+tabAim.TextColor3 = Color3.fromRGB(200,200,220)
+tabAim.TextSize = 16
+tabAim.Name = "TabAIM"
+tabAim.AutoButtonColor = true
+
+local tabFrames = {}
+
+-- ========== ESP TAB ==========
+local espTab = Instance.new("Frame", frame)
+espTab.Position = UDim2.new(0,0,0,75)
+espTab.Size = UDim2.new(1,0,1,-75)
+espTab.Name = "TabESPFrame"
+espTab.BackgroundTransparency = 1
+
+local optionsESP = {
+    {"ESP Ativado",      function(v) ESP_ENABLED = v end,      function() return ESP_ENABLED end},
+    {"Mostrar Nome",     function(v) ESP_SHOW_NAMES = v end,   function() return ESP_SHOW_NAMES end},
+    {"Mostrar Skeleton", function(v) ESP_SHOW_SKELETON = v end,function() return ESP_SHOW_SKELETON end},
+    {"Mostrar Linhas",   function(v) ESP_SHOW_LINES = v end,   function() return ESP_SHOW_LINES end}
+}
+
+for i,opt in ipairs(optionsESP) do
+    local btn = Instance.new("TextButton", espTab)
+    btn.Position = UDim2.new(0,20,0,12+(i-1)*40)
+    btn.Size = UDim2.new(1,-40,0,35)
+    btn.TextColor3 = Color3.fromRGB(230,230,230)
+    btn.BackgroundColor3 = Color3.fromRGB(60,60,91)
+    btn.Font = Enum.Font.Gotham
+    btn.TextSize = 17
+    btn.Text = opt[1]
+    btn.Name = "EspBtn"..i
+    btn.AutoButtonColor = true
+    btn.MouseButton1Click:Connect(function()
+        opt[2](not opt[3]())
+        btn.Text = opt[1].." : "..(opt[3]() and "ON" or "OFF")
+        btn.BackgroundColor3 = opt[3]() and Color3.fromRGB(46,146,46) or Color3.fromRGB(120,50,50)
+    end)
+    btn.Text = opt[1].." : "..(opt[3]() and "ON" or "OFF")
+    btn.BackgroundColor3 = opt[3]() and Color3.fromRGB(46,146,46) or Color3.fromRGB(120,50,50)
+end
+
+tabFrames.esp = espTab
+
+-- ========== AIMBOT TAB ==========
+local aimTab = Instance.new("Frame", frame)
+aimTab.Position = UDim2.new(0,0,0,75)
+aimTab.Size = UDim2.new(1,0,1,-75)
+aimTab.Name = "TabAimFrame"
+aimTab.BackgroundTransparency = 1
+
+local optAimbot = {
+    {"Aimbot Ativado", function(v) AIMBOT_ENABLED = v end, function() return AIMBOT_ENABLED end}
+}
+for i,opt in ipairs(optAimbot) do
+    local btn = Instance.new("TextButton", aimTab)
+    btn.Position = UDim2.new(0,20,0,12+(i-1)*40)
+    btn.Size = UDim2.new(1,-40,0,35)
+    btn.TextColor3 = Color3.fromRGB(230,230,230)
+    btn.BackgroundColor3 = Color3.fromRGB(60,60,91)
+    btn.Font = Enum.Font.Gotham
+    btn.TextSize = 17
+    btn.Text = opt[1]
+    btn.Name = "AimBtn"..i
+    btn.AutoButtonColor = true
+    btn.MouseButton1Click:Connect(function()
+        opt[2](not opt[3]())
+        btn.Text = opt[1].." : "..(opt[3]() and "ON" or "OFF")
+        btn.BackgroundColor3 = opt[3]() and Color3.fromRGB(46,146,46) or Color3.fromRGB(120,50,50)
+    end)
+    btn.Text = opt[1].." : "..(opt[3]() and "ON" or "OFF")
+    btn.BackgroundColor3 = opt[3]() and Color3.fromRGB(46,146,46) or Color3.fromRGB(120,50,50)
+end
+
+local guidestr = Instance.new("TextLabel", aimTab)
+guidestr.Position = UDim2.new(0,10,0,70)
+guidestr.Size = UDim2.new(1,-20,0,55)
+guidestr.BackgroundTransparency = 1
+guidestr.Font = Enum.Font.Gotham
+guidestr.TextColor3 = Color3.fromRGB(180,180,180)
+guidestr.TextSize = 15
+guidestr.TextWrapped = true
+guidestr.Text = "Pressione e segure E\npara ativar o aimbot.\n(use menu para on/off)"
+
+tabFrames.aim = aimTab
+
+-- Tabs: show/hide
+local function selectTab(name)
+    tabEsp.BackgroundColor3 = name=="esp" and Color3.fromRGB(76,73,120) or Color3.fromRGB(56,53,87)
+    tabEsp.TextColor3 = name=="esp" and Color3.fromRGB(250,222,50) or Color3.fromRGB(200,200,220)
+    tabAim.BackgroundColor3 = name=="aim" and Color3.fromRGB(76,73,120) or Color3.fromRGB(56,53,87)
+    tabAim.TextColor3 = name=="aim" and Color3.fromRGB(250,222,50) or Color3.fromRGB(200,200,220)
+    tabFrames.esp.Visible = (name == "esp")
+    tabFrames.aim.Visible = (name == "aim")
+end
+selectTab("esp")
+tabEsp.MouseButton1Click:Connect(function() selectTab("esp") end)
+tabAim.MouseButton1Click:Connect(function() selectTab("aim") end)
+
+-- Arrastar
+local dragging, dragInput, dragStart, startPos
+frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 and input.Position.Y-frame.AbsolutePosition.Y < 33 then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+frame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- ========== ESP Arsenal ==========
+local Bones = {
+    {"Head","UpperTorso"},
+    {"UpperTorso","LowerTorso"},
+    {"UpperTorso","LeftUpperArm"},{"LeftUpperArm","LeftLowerArm"},{"LeftLowerArm","LeftHand"},
+    {"UpperTorso","RightUpperArm"},{"RightUpperArm","RightLowerArm"},{"RightLowerArm","RightHand"},
+    {"LowerTorso","LeftUpperLeg"},{"LeftUpperLeg","LeftLowerLeg"},{"LeftLowerLeg","LeftFoot"},
+    {"LowerTorso","RightUpperLeg"},{"RightUpperLeg","RightLowerLeg"},{"RightLowerLeg","RightFoot"}
+}
+local EspObjects = {}
+function RemoveESP(plr)
+    local tbl = EspObjects[plr]
+    if tbl then
+        tbl.line:Remove()
+        tbl.text:Remove()
+        for _,s in ipairs(tbl.skeleton) do s:Remove() end
+        EspObjects[plr] = nil
+    end
+end
+function AddESP(plr)
+    if plr == LocalPlayer then return end
+    RemoveESP(plr)
+    local line = Drawing.new("Line")
+    line.Thickness = 2
+    line.Color = Color3.new(1, 0, 0)
+    line.Visible = false
+    local text = Drawing.new("Text")
+    text.Size = 16
+    text.Center = true
+    text.Outline = true
+    text.Color = Color3.fromRGB(0,255,255)
+    text.Visible = false
+    local skeleton = {}
+    for _,bone in ipairs(Bones) do
+        local l = Drawing.new("Line")
+        l.Thickness = 1
+        l.Color = Color3.fromRGB(0,255,255)
+        l.Visible = false
+        table.insert(skeleton, l)
+    end
+    EspObjects[plr] = {line=line, text=text, skeleton=skeleton}
+end
+Players.PlayerAdded:Connect(AddESP)
+Players.PlayerRemoving:Connect(RemoveESP)
+for _,plr in ipairs(Players:GetPlayers()) do AddESP(plr) end
+
+RunService.RenderStepped:Connect(function()
+    for plr,esp in pairs(EspObjects) do
+        local char = plr.Character
+        if char and char:FindFirstChild("HumanoidRootPart") and char:FindFirstChild("Head") then
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            local sameTeam = false
+            pcall(function()
+                sameTeam = plr.Team == LocalPlayer.Team
+            end)
+            if ESP_ENABLED and hum and hum.Health > 0 and not sameTeam then
+                local pos, vis = Camera:WorldToViewportPoint(char.HumanoidRootPart.Position)
+                esp.line.Visible = ESP_SHOW_LINES and vis or false
+                esp.line.Color = Color3.new(1, 0, 0)
+                if vis and ESP_SHOW_LINES then
+                    esp.line.From = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y)
+                    esp.line.To = Vector2.new(pos.X,pos.Y)
+                end
+                local headpos, headon = Camera:WorldToViewportPoint(char.Head.Position + Vector3.new(0,0.4,0))
+                esp.text.Text = plr.Name
+                esp.text.Visible = ESP_SHOW_NAMES and headon or false
+                if headon and ESP_SHOW_NAMES then
+                    esp.text.Position = Vector2.new(headpos.X, headpos.Y - 16)
+                end
+                for i,bone in ipairs(Bones) do
+                    local a = char:FindFirstChild(bone[1])
+                    local b = char:FindFirstChild(bone[2])
+                    if a and b then
+                        local a2,ona = Camera:WorldToViewportPoint(a.Position)
+                        local b2,onb = Camera:WorldToViewportPoint(b.Position)
+                        esp.skeleton[i].Visible = ESP_SHOW_SKELETON and ona and onb or false
+                        if ona and onb and ESP_SHOW_SKELETON then
+                            esp.skeleton[i].From = Vector2.new(a2.X, a2.Y)
+                            esp.skeleton[i].To = Vector2.new(b2.X, b2.Y)
+                        end
+                    else
+                        esp.skeleton[i].Visible = false
+                    end
+                end
+            else
+                esp.line.Visible = false
+                esp.text.Visible = false
+                for _,s in ipairs(esp.skeleton) do s.Visible = false end
+            end
+        else
+            esp.line.Visible = false
+            esp.text.Visible = false
+            for _,s in ipairs(esp.skeleton) do s.Visible = false end
+        end
+    end
+end)
+
+-- ========== AIMBOT Calibrado para Ultrawide 2560x1080 ==========
+local holding = false
+
+-- FOV Circle Drawing
+local circle = Drawing.new("Circle")
+circle.Color = Color3.fromRGB(255, 90, 0)
+circle.Thickness = 1.5
+circle.NumSides = 80
+circle.Filled = false
+circle.Radius = AIMBOT_FOV
+circle.Visible = true
+
+local function getClosestTarget()
+    local lowest = math.huge
+    local target = nil
+    local mousePos = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+    for _,plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Team ~= LocalPlayer.Team and plr.Character and plr.Character:FindFirstChild(AIMBOT_PART) then
+            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+            if hum and hum.Health > 0 then
+                local head = plr.Character[AIMBOT_PART]
+                local pos, vis = Camera:WorldToViewportPoint(head.Position)
+                if vis then
+                    local dist = (Vector2.new(pos.X, pos.Y) - mousePos).Magnitude
+                    if dist < AIMBOT_FOV and dist < lowest then
+                        lowest = dist
+                        target = head
+                    end
+                end
+            end
+        end
+    end
+    return target
+end
+
+-- Função com correção para ultrawide (e sensível ao FOV)
+local function mouseMoveTo(targetPos)
+    local mousePos = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+    -- Correção X para tela ultrawide
+    local delta = targetPos - mousePos
+    delta = Vector2.new(delta.X * X_COMP, delta.Y) -- X mais "fraco" para ultrawide
+    local correction = (Camera.FieldOfView / Camera.ViewportSize.Y) * SensMulti
+    delta = delta * correction
+    delta = Vector2.new(
+        math.clamp(delta.X, -MaxMove, MaxMove),
+        math.clamp(delta.Y, -MaxMove, MaxMove)
+    )
+    mousemoverel(delta.X, delta.Y)
+end
+
+UserInputService.InputBegan:Connect(function(input, gpe)
+    if gpe then return end
+    if input.KeyCode == AIMBOT_HOLD_KEY then
+        holding = true
+    end
+end)
+UserInputService.InputEnded:Connect(function(input, gpe)
+    if gpe then return end
+    if input.KeyCode == AIMBOT_HOLD_KEY then
+        holding = false
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    circle.Position = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+    circle.Radius = AIMBOT_FOV
+    circle.Visible = AIMBOT_ENABLED
+
+    if AIMBOT_ENABLED and holding then
+        local head = getClosestTarget()
+        if head then
+            local pos = Camera:WorldToViewportPoint(head.Position)
+            mouseMoveTo(Vector2.new(pos.X, pos.Y))
+        end
+    end
+end)
